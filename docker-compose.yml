@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  postgres-db:
+    image: postgres:16-alpine
+    container_name: readverse_database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: readverse_db
+      POSTGRES_USER: readverse_admin
+      POSTGRES_PASSWORD: secure_admin_2026
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - readverse_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U readverse_admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  application:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: readverse_app
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-db:5432/readverse_db
+      SPRING_DATASOURCE_USERNAME: readverse_admin
+      SPRING_DATASOURCE_PASSWORD: secure_admin_2026
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    ports:
+      - "8080:8080"
+    networks:
+      - readverse_network
+    restart: unless-stopped
+
+networks:
+  readverse_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local 
